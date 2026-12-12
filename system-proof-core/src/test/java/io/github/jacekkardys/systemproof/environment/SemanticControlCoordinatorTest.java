@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -117,7 +116,10 @@ class SemanticControlCoordinatorTest {
         Fixture fixture = fixture();
         SemanticHold hold = fixture.coordinator.arm(selector("target"), MAXIMUM_HOLD);
         assertThat(hold.state()).isEqualTo(SemanticHoldState.ARMED);
-        assertThat(hold.release().toCompletableFuture()).isCompletedExceptionally();
+        assertThat(hold.release().toCompletableFuture())
+            .failsWithin(Duration.ofSeconds(5))
+            .withThrowableThat()
+            .withCauseInstanceOf(IllegalStateException.class);
         var journalContainedReachedAtSignal = hold.reached().thenApply(ignored ->
             events(fixture).stream()
                 .anyMatch(event -> event.state() == SemanticHoldState.REACHED_HELD)
@@ -135,7 +137,10 @@ class SemanticControlCoordinatorTest {
         assertThat(hold.state()).isEqualTo(SemanticHoldState.RELEASING);
         assertThat(release.toCompletableFuture()).isNotDone();
         assertThat(permit.awaitDecision()).isEqualTo(ForwardingDecision.FORWARD);
-        assertThat(hold.release().toCompletableFuture()).isCompletedExceptionally();
+        assertThat(hold.release().toCompletableFuture())
+            .failsWithin(Duration.ofSeconds(5))
+            .withThrowableThat()
+            .withCauseInstanceOf(IllegalStateException.class);
 
         permit.forwarded();
 
@@ -253,8 +258,10 @@ class SemanticControlCoordinatorTest {
         assertThat(before.cancel()).isTrue();
         assertThat(before.cancel()).isFalse();
         assertThat(before.state()).isEqualTo(SemanticHoldState.CANCELLED);
-        assertThatThrownBy(before.reached().toCompletableFuture()::join)
-            .isInstanceOf(CompletionException.class);
+        assertThat(before.reached().toCompletableFuture())
+            .failsWithin(Duration.ofSeconds(5))
+            .withThrowableThat()
+            .withCauseInstanceOf(IllegalStateException.class);
         assertImmediate(beforeFixture.coordinator.permit(interaction("target", 1)));
 
         Fixture afterFixture = fixture();
@@ -264,7 +271,10 @@ class SemanticControlCoordinatorTest {
         assertThat(after.cancel()).isTrue();
         assertThat(permit.awaitDecision()).isEqualTo(ForwardingDecision.CLOSE_SESSION);
         assertThat(after.state()).isEqualTo(SemanticHoldState.CANCELLED);
-        assertThat(after.release().toCompletableFuture()).isCompletedExceptionally();
+        assertThat(after.release().toCompletableFuture())
+            .failsWithin(Duration.ofSeconds(5))
+            .withThrowableThat()
+            .withCauseInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -293,8 +303,10 @@ class SemanticControlCoordinatorTest {
         failedPermit.writeFailed();
 
         assertThat(failed.state()).isEqualTo(SemanticHoldState.FAILED);
-        assertThatThrownBy(release.toCompletableFuture()::join)
-            .isInstanceOf(CompletionException.class);
+        assertThat(release.toCompletableFuture())
+            .failsWithin(Duration.ofSeconds(5))
+            .withThrowableThat()
+            .withCauseInstanceOf(IllegalStateException.class);
         assertThat(events(failureFixture).getLast().failure())
             .contains(SemanticHoldFailure.WRITE_FAILURE);
         assertThat(states(failureFixture).stream()
@@ -967,7 +979,10 @@ class SemanticControlCoordinatorTest {
         assertThat(reached.permit.awaitDecision())
             .isEqualTo(ForwardingDecision.CLOSE_SESSION);
         assertThat(reached.hold.state()).isEqualTo(SemanticHoldState.FAILED);
-        assertThat(release.toCompletableFuture()).isCompletedExceptionally();
+        assertThat(release.toCompletableFuture())
+            .failsWithin(Duration.ofSeconds(5))
+            .withThrowableThat()
+            .withCauseInstanceOf(IllegalStateException.class);
         assertThat(reached.fixture.proofSubjects.correlation(
             reached.subject,
             reached.key,
@@ -1047,8 +1062,10 @@ class SemanticControlCoordinatorTest {
                 assertThat(reached.permit.awaitDecision())
                     .isEqualTo(ForwardingDecision.CLOSE_SESSION);
                 assertThat(reached.hold.state()).isEqualTo(SemanticHoldState.FAILED);
-                assertThatThrownBy(release.toCompletableFuture()::join)
-                    .isInstanceOf(CompletionException.class);
+                assertThat(release.toCompletableFuture())
+                    .failsWithin(Duration.ofSeconds(5))
+                    .withThrowableThat()
+                    .withCauseInstanceOf(IllegalStateException.class);
             } else {
                 assertThat(reached.permit.awaitDecision())
                     .isEqualTo(ForwardingDecision.FORWARD);
