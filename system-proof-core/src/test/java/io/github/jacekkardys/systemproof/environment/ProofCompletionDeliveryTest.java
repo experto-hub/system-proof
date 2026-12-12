@@ -1,12 +1,10 @@
 package io.github.jacekkardys.systemproof.environment;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -93,9 +91,10 @@ class ProofCompletionDeliveryTest {
             callbackRelease.countDown();
             holdNotification.get(5, TimeUnit.SECONDS);
             blockingCallback.get(5, TimeUnit.SECONDS);
-            assertThatThrownBy(failedCallback::join)
-                .isInstanceOf(CompletionException.class)
-                .hasCauseInstanceOf(CallbackFailure.class);
+            assertThat(failedCallback)
+                .failsWithin(Duration.ofSeconds(5))
+                .withThrowableThat()
+                .withCauseInstanceOf(CallbackFailure.class);
             assertThat(execution.result()).isSameAs(frozen);
         } finally {
             callbackRelease.countDown();

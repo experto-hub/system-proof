@@ -1,12 +1,10 @@
 package io.github.jacekkardys.systemproof.environment;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -282,8 +280,10 @@ class ProofPermitCorrelationBoundaryTest {
                     .isEqualTo(held.interaction().interactionRef());
                 CompletionStage<Void> release = hold.release();
                 assertThat(awaitDecision(permit)).isEqualTo(ForwardingDecision.CLOSE_SESSION);
-                assertThatThrownBy(release.toCompletableFuture()::join)
-                    .isInstanceOf(CompletionException.class);
+                assertThat(release.toCompletableFuture())
+                    .failsWithin(Duration.ofSeconds(5))
+                    .withThrowableThat()
+                    .withCauseInstanceOf(IllegalStateException.class);
                 result = execution.result();
                 assertThat(result.outcome()).isEqualTo(ProofOutcome.INCONCLUSIVE);
                 assertResolution(
