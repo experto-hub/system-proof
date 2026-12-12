@@ -75,6 +75,8 @@ jobs:
       - name: Run unit, integration, and full-topology smoke tests
         timeout-minutes: 20
         shell: bash
+        env:
+          JAVA_TOOL_OPTIONS: -Dapi.version=1.44
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
 
       - name: Verify Testcontainers cleanup

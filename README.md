@@ -644,8 +644,8 @@ never schedules onto shared private self-hosted infrastructure or mounts a persi
 socket. Java 21 (Temurin via SHA-pinned `actions/setup-java`) remains the required project and
 compiler version, while the repository's Maven Wrapper remains the sole Maven version owner.
 
-Each job uses its own isolated VM Docker Engine (verifying Docker Server API `>= 1.44` without
-legacy `1.40` client overrides) to execute unit and architecture tests, Docker integration tests
+Each job uses its own isolated VM Docker Engine (verifying Docker Server API `>= 1.44` and passing
+`-Dapi.version=1.44` to `docker-java` instead of the legacy `1.40` override) to execute unit and architecture tests, Docker integration tests
 including the interaction gateway proof, build the reference ingestion application and adapted SMSC
 fixture, and run the complete topology smoke. Testcontainers' resource reaper remains enabled, and
 CI verifies that Testcontainers containers and networks return to the pre-build baseline after each
